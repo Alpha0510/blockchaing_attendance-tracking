@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChainAttend — Blockchain Attendance System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Manrope:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050810;
+    --bg2: #080d1a;
+    --bg3: #0d1526;
+    --cyan: #00e5ff;
+    --cyan2: #00b8d9;
+    --gold: #f0b429;
+    --green: #00e676;
+    --text: #e8edf5;
+    --muted: #6b7a99;
+    --border: rgba(0,229,255,0.12);
+    --glass: rgba(13,21,38,0.7);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor { position: fixed; width: 8px; height: 8px; background: var(--cyan); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); transition: transform 0.1s; mix-blend-mode: screen; }
+  .cursor-ring { position: fixed; width: 32px; height: 32px; border: 1px solid var(--cyan); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%,-50%); transition: all 0.15s ease; opacity: 0.5; }
+
+  /* Canvas bg */
+  #bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.35; }
+
+  /* ===== NAV ===== */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 60px;
+    background: rgba(5,8,16,0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.4rem;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+  .logo span { color: var(--cyan); }
+
+  .nav-links { display: flex; gap: 36px; list-style: none; }
+  .nav-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem; color: var(--muted);
+    text-decoration: none; letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--cyan); }
+
+  .nav-cta {
+    background: transparent; border: 1px solid var(--cyan);
+    color: var(--cyan); padding: 9px 22px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.75rem;
+    letter-spacing: 1px; cursor: none; text-transform: uppercase;
+    transition: all 0.3s; text-decoration: none;
+  }
+  .nav-cta:hover { background: var(--cyan); color: var(--bg); }
+
+  /* ===== HERO ===== */
+  .hero {
+    position: relative; z-index: 1;
+    min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 140px 60px 80px;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 80px; align-items: center;
+    max-width: 1300px; margin: 0 auto; width: 100%;
+  }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(0,229,255,0.08); border: 1px solid var(--border);
+    padding: 7px 16px; border-radius: 2px;
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    color: var(--cyan); letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+  .badge-dot { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.5)} }
+
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 5vw, 4.8rem);
+    font-weight: 800; line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 24px;
+  }
+  .hero-title .accent { color: var(--cyan); display: block; }
+  .hero-title .sub-accent { 
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(0,229,255,0.4);
+  }
+
+  .hero-desc {
+    font-size: 1.05rem; color: var(--muted);
+    line-height: 1.8; max-width: 480px;
+    margin-bottom: 44px;
+    font-weight: 300;
+  }
+
+  .hero-actions { display: flex; gap: 16px; align-items: center; }
+
+  .btn-primary {
+    background: var(--cyan); color: var(--bg);
+    padding: 14px 32px; font-family: 'Syne', sans-serif;
+    font-weight: 700; font-size: 0.9rem;
+    letter-spacing: 0.5px; cursor: none;
+    border: none; text-decoration: none;
+    display: inline-block;
+    transition: all 0.3s; position: relative; overflow: hidden;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+  .btn-primary::after {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,0.2);
+    transform: translateX(-100%); transition: transform 0.3s;
+  }
+  .btn-primary:hover::after { transform: translateX(0); }
+
+  .btn-secondary {
+    color: var(--text); font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem; letter-spacing: 1px; cursor: none;
+    text-decoration: none; display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 0; border-bottom: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+  .btn-secondary:hover { color: var(--cyan); border-color: var(--cyan); }
+  .btn-arrow { font-size: 1rem; transition: transform 0.3s; }
+  .btn-secondary:hover .btn-arrow { transform: translateX(6px); }
+
+  /* Hero visual */
+  .hero-visual { position: relative; }
+
+  .chain-visual {
+    position: relative; width: 100%; padding-top: 100%;
+  }
+
+  .chain-visual canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; margin-top: 60px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .stat-item {
+    background: var(--bg); padding: 24px;
+    text-align: center;
+  }
+  .stat-num {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 2rem; color: var(--cyan);
+  }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem; color: var(--muted);
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ===== SECTIONS ===== */
+  section { position: relative; z-index: 1; }
+
+  .section-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.68rem; letter-spacing: 3px;
+    color: var(--cyan); text-transform: uppercase;
+    margin-bottom: 14px; display: block;
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: clamp(2rem, 3.5vw, 3rem);
+    letter-spacing: -1.5px; line-height: 1.1;
+    margin-bottom: 18px;
+  }
+
+  .section-sub {
+    color: var(--muted); font-size: 1rem;
+    line-height: 1.75; font-weight: 300;
+    max-width: 540px;
+  }
+
+  /* ===== PROBLEM SECTION ===== */
+  .problem-section {
+    padding: 120px 60px;
+    background: linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+  }
+
+  .problem-inner { max-width: 1300px; margin: 0 auto; }
+  .problem-header { margin-bottom: 60px; }
+
+  .problem-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 1px; background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .problem-card {
+    background: var(--bg2); padding: 40px 36px;
+    position: relative; overflow: hidden;
+    transition: background 0.4s;
+  }
+  .problem-card::before {
+    content: ''; position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    transform: scaleX(0); transition: transform 0.5s;
+  }
+  .problem-card:hover { background: var(--bg3); }
+  .problem-card:hover::before { transform: scaleX(1); }
+
+  .problem-icon {
+    width: 48px; height: 48px; margin-bottom: 24px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(240,180,41,0.1); border: 1px solid rgba(240,180,41,0.2);
+    font-size: 1.4rem;
+  }
+
+  .problem-card h3 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 1.1rem; margin-bottom: 12px;
+    letter-spacing: -0.3px;
+  }
+
+  .problem-card p {
+    color: var(--muted); font-size: 0.9rem; line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* ===== HOW IT WORKS ===== */
+  .flow-section {
+    padding: 120px 60px;
+    background: var(--bg);
+  }
+
+  .flow-inner { max-width: 1300px; margin: 0 auto; }
+  .flow-header { text-align: center; margin-bottom: 80px; }
+  .flow-header .section-sub { margin: 0 auto; }
+
+  .flow-timeline {
+    position: relative;
+    display: flex; flex-direction: column; gap: 0;
+  }
+
+  .flow-timeline::before {
+    content: ''; position: absolute;
+    left: 50%; top: 0; bottom: 0; width: 1px;
+    background: linear-gradient(180deg, transparent, var(--cyan), transparent);
+    transform: translateX(-50%);
+  }
+
+  .flow-step {
+    display: grid; grid-template-columns: 1fr 80px 1fr;
+    gap: 0; align-items: center; padding: 10px 0;
+  }
+
+  .flow-step:nth-child(even) .step-content { order: 3; text-align: left; }
+  .flow-step:nth-child(even) .step-empty { order: 1; }
+  .flow-step:nth-child(odd) .step-content { text-align: right; }
+
+  .step-node {
+    width: 80px; height: 80px; z-index: 2;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+    border: 2px solid var(--cyan);
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.1rem; color: var(--cyan);
+    position: relative;
+    transition: all 0.4s;
+    cursor: none;
+  }
+  .step-node::after {
+    content: ''; position: absolute; inset: -4px;
+    border: 1px solid rgba(0,229,255,0.2);
+    transition: all 0.4s;
+  }
+  .flow-step:hover .step-node {
+    background: var(--cyan); color: var(--bg);
+    box-shadow: 0 0 40px rgba(0,229,255,0.4);
+  }
+
+  .step-content {
+    padding: 30px 40px;
+    background: var(--bg2); border: 1px solid var(--border);
+    transition: border-color 0.3s, transform 0.3s;
+  }
+  .flow-step:hover .step-content {
+    border-color: rgba(0,229,255,0.3);
+    transform: scale(1.01);
+  }
+
+  .step-content h3 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 1.05rem; margin-bottom: 10px;
+    letter-spacing: -0.3px;
+  }
+
+  .step-content p {
+    color: var(--muted); font-size: 0.875rem;
+    line-height: 1.7; font-weight: 300;
+  }
+
+  .step-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem; color: var(--cyan); letter-spacing: 2px;
+    text-transform: uppercase; margin-bottom: 8px;
+    display: block;
+  }
+
+  /* ===== FEATURES ===== */
+  .features-section {
+    padding: 120px 60px;
+    background: var(--bg2);
+  }
+
+  .features-inner { max-width: 1300px; margin: 0 auto; }
+
+  .features-layout {
+    display: grid; grid-template-columns: 380px 1fr;
+    gap: 80px; align-items: start;
+  }
+
+  .features-list { display: flex; flex-direction: column; gap: 4px; margin-top: 48px; }
+
+  .feat-item {
+    padding: 20px 24px; cursor: none;
+    border-left: 2px solid transparent;
+    transition: all 0.3s; background: transparent;
+    border-bottom: 1px solid var(--border);
+  }
+  .feat-item.active, .feat-item:hover {
+    border-left-color: var(--cyan);
+    background: rgba(0,229,255,0.04);
+  }
+  .feat-item h4 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 0.95rem; margin-bottom: 6px;
+    color: var(--text);
+  }
+  .feat-item p {
+    font-size: 0.82rem; color: var(--muted);
+    line-height: 1.6; font-weight: 300;
+  }
+
+  /* Dashboard mockup */
+  .dashboard-mockup {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: 0 40px 120px rgba(0,0,0,0.5);
+    position: sticky; top: 100px;
+  }
+
+  .mock-header {
+    background: var(--bg2); padding: 14px 20px;
+    display: flex; align-items: center; gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mock-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .mock-title {
+    font-family: 'JetBrains Mono', monospace; font-size: 0.7rem;
+    color: var(--muted); margin-left: 12px; letter-spacing: 1px;
+  }
+
+  .mock-body { padding: 24px; }
+
+  .mock-stat-row {
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    gap: 12px; margin-bottom: 24px;
+  }
+
+  .mock-stat {
+    background: var(--bg2); border: 1px solid var(--border);
+    padding: 16px; text-align: center;
+  }
+  .mock-stat-val {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: 1.6rem; color: var(--cyan);
+  }
+  .mock-stat-lbl {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.6rem; color: var(--muted);
+    letter-spacing: 1.5px; text-transform: uppercase; margin-top: 4px;
+  }
+
+  .mock-table-head {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 12px; padding: 10px 14px;
+    background: rgba(0,229,255,0.06);
+    border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; color: var(--cyan);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .mock-row {
+    display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 12px; padding: 12px 14px;
+    background: var(--bg2); border: 1px solid transparent;
+    border-bottom-color: var(--border);
+    font-size: 0.8rem; align-items: center;
+    transition: border-color 0.3s, background 0.3s;
+    animation: rowFade 0.5s ease both;
+  }
+
+  @keyframes rowFade {
+    from { opacity: 0; transform: translateX(-10px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .mock-row:hover { background: var(--bg3); border-color: var(--border); }
+
+  .status-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 1px;
+    padding: 4px 8px; border-radius: 2px;
+    display: inline-block; text-transform: uppercase;
+  }
+  .status-verified { background: rgba(0,230,118,0.12); color: var(--green); border: 1px solid rgba(0,230,118,0.25); }
+  .status-pending { background: rgba(240,180,41,0.12); color: var(--gold); border: 1px solid rgba(240,180,41,0.25); }
+  .status-flagged { background: rgba(255,69,58,0.12); color: #ff453a; border: 1px solid rgba(255,69,58,0.25); }
+
+  .hash-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; color: var(--muted);
+  }
+
+  /* Live indicator */
+  .live-bar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; margin-top: 16px;
+    background: rgba(0,230,118,0.05);
+    border: 1px solid rgba(0,230,118,0.15);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem; color: var(--green); letter-spacing: 1px;
+  }
+  .live-pulse { width: 6px; height: 6px; background: var(--green); border-radius: 50%; animation: pulse 1.5s infinite; }
+
+  /* ===== SMART CONTRACT ===== */
+  .contract-section {
+    padding: 120px 60px;
+    background: var(--bg);
+  }
+
+  .contract-inner { max-width: 1300px; margin: 0 auto; }
+
+  .contract-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 60px; align-items: start; margin-top: 60px;
+  }
+
+  .code-block {
+    background: var(--bg3); border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .code-header {
+    background: var(--bg2); padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; color: var(--cyan); letter-spacing: 1px;
+  }
+
+  .code-lang {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.62rem; color: var(--muted);
+    background: rgba(0,229,255,0.08); padding: 3px 10px;
+    border: 1px solid var(--border);
+    letter-spacing: 1px;
+  }
+
+  pre {
+    padding: 28px; overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem; line-height: 1.9;
+    color: var(--text);
+  }
+
+  .kw { color: #c792ea; }
+  .fn { color: var(--cyan); }
+  .str { color: #c3e88d; }
+  .num { color: #f78c6c; }
+  .cm { color: #546e7a; font-style: italic; }
+  .type { color: var(--gold); }
+
+  .validation-cards { display: flex; flex-direction: column; gap: 16px; }
+
+  .val-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    padding: 28px; position: relative; overflow: hidden;
+    transition: border-color 0.3s;
+  }
+  .val-card:hover { border-color: rgba(0,229,255,0.3); }
+  .val-card::before {
+    content: ''; position: absolute;
+    left: 0; top: 0; bottom: 0; width: 3px;
+    background: var(--cyan);
+  }
+  .val-card.gold::before { background: var(--gold); }
+  .val-card.green::before { background: var(--green); }
+
+  .val-card h3 {
+    font-family: 'Syne', sans-serif; font-weight: 700;
+    font-size: 1rem; margin-bottom: 8px; letter-spacing: -0.3px;
+  }
+  .val-card p {
+    font-size: 0.85rem; color: var(--muted); line-height: 1.6; font-weight: 300;
+  }
+  .val-icon { font-size: 1.5rem; margin-bottom: 12px; }
+
+  /* ===== TECH STACK ===== */
+  .tech-section {
+    padding: 100px 60px;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tech-inner { max-width: 1300px; margin: 0 auto; text-align: center; }
+
+  .tech-grid {
+    display: flex; flex-wrap: wrap;
+    justify-content: center; gap: 16px; margin-top: 56px;
+  }
+
+  .tech-pill {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 24px; background: var(--bg3);
+    border: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace; font-size: 0.8rem;
+    color: var(--text); letter-spacing: 0.5px;
+    transition: all 0.3s;
+  }
+  .tech-pill:hover { border-color: var(--cyan); color: var(--cyan); transform: translateY(-2px); }
+  .tech-pill .tech-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ===== CTA ===== */
+  .cta-section {
+    padding: 140px 60px;
+    background: var(--bg);
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+
+  .cta-glow {
+    position: absolute; width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,255,0.06) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    pointer-events: none;
+  }
+
+  .cta-inner { position: relative; max-width: 700px; margin: 0 auto; }
+
+  .cta-title {
+    font-family: 'Syne', sans-serif; font-weight: 800;
+    font-size: clamp(2.4rem, 4vw, 3.8rem);
+    letter-spacing: -2px; line-height: 1.05;
+    margin-bottom: 24px;
+  }
+
+  .cta-sub {
+    color: var(--muted); font-size: 1rem;
+    line-height: 1.8; font-weight: 300;
+    margin-bottom: 48px;
+  }
+
+  .cta-actions { display: flex; gap: 16px; justify-content: center; align-items: center; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: var(--bg2); border-top: 1px solid var(--border);
+    padding: 50px 60px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: relative; z-index: 1;
+  }
+
+  .footer-copy {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; color: var(--muted); letter-spacing: 1px;
+  }
+
+  .footer-links { display: flex; gap: 28px; }
+  .footer-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; color: var(--muted);
+    text-decoration: none; letter-spacing: 1px;
+    transition: color 0.3s;
+  }
+  .footer-links a:hover { color: var(--cyan); }
+
+  /* ===== SCROLL REVEAL ===== */
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ===== SCROLLBAR ===== */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--cyan); }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    .hero { padding: 100px 24px 60px; }
+    .hero-grid { grid-template-columns: 1fr; gap: 48px; }
+    .problem-section, .flow-section, .features-section, .contract-section, .tech-section, .cta-section { padding: 80px 24px; }
+    .problem-grid { grid-template-columns: 1fr; }
+    .features-layout { grid-template-columns: 1fr; }
+    .contract-grid { grid-template-columns: 1fr; }
+    .flow-timeline::before { left: 40px; }
+    .flow-step { grid-template-columns: 80px 1fr; }
+    .flow-step:nth-child(even) .step-content { order: unset; text-align: left; }
+    .flow-step:nth-child(even) .step-empty { display: none; }
+    .flow-step:nth-child(odd) .step-content { text-align: left; }
+    .step-empty { display: none; }
+    footer { flex-direction: column; gap: 20px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Chain<span>Attend</span></div>
+  <ul class="nav-links">
+    <li><a href="#problem">Problem</a></li>
+    <li><a href="#flow">How It Works</a></li>
+    <li><a href="#features">Features</a></li>
+    <li><a href="#contract">Smart Contract</a></li>
+    <li><a href="#tech">Stack</a></li>
+  </ul>
+  <a href="#cta" class="nav-cta">Get Started</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="home">
+  <div class="hero-grid">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot"></span>
+        Blockchain-Powered · Tamper-Proof
+      </div>
+      <h1 class="hero-title">
+        Attendance
+        <span class="accent">Reinvented</span>
+        <span class="sub-accent">On-Chain.</span>
+      </h1>
+      <p class="hero-desc">
+        End proxy attendance and data manipulation forever. ChainAttend uses smart contracts and cryptographic hashing to create an immutable, verifiable, and fully transparent attendance ledger.
+      </p>
+      <div class="hero-actions">
+        <a href="#flow" class="btn-primary">Explore System</a>
+        <a href="#features" class="btn-secondary">
+          View Dashboard <span class="btn-arrow">→</span>
+        </a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="chain-visual">
+        <canvas id="chain-canvas"></canvas>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-item">
+          <div class="stat-num" data-count="100">0</div>
+          <div class="stat-label">% Tamper-Proof</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" data-count="0">0</div>
+          <div class="stat-label">ms Alter Time</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num" data-count="256">0</div>
+          <div class="stat-label">-bit Hash</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROBLEM -->
+<section class="problem-section" id="problem">
+  <div class="problem-inner">
+    <div class="problem-header reveal">
+      <span class="section-tag">// The Problem</span>
+      <h2 class="section-title">Traditional Systems<br>Are Broken</h2>
+      <p class="section-sub">Manual registers, RFID cards, and basic apps all share one fatal flaw — they can be manipulated.</p>
+    </div>
+    <div class="problem-grid">
+      <div class="problem-card reveal">
+        <div class="problem-icon">⚠️</div>
+        <h3>Proxy Attendance</h3>
+        <p>Students mark attendance on behalf of absent peers. No biometric or geolocation lock means anyone can log in from anywhere.</p>
+      </div>
+      <div class="problem-card reveal" style="transition-delay:0.1s">
+        <div class="problem-icon">🔓</div>
+        <h3>Data Manipulation</h3>
+        <p>Faculty and administrators can alter records in centralized databases. No cryptographic proof of the original entry exists.</p>
+      </div>
+      <div class="problem-card reveal" style="transition-delay:0.2s">
+        <div class="problem-icon">🕳️</div>
+        <h3>Zero Transparency</h3>
+        <p>Students have no way to verify their own records independently. Disputes become unresolvable with no audit trail to reference.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="flow-section" id="flow">
+  <div class="flow-inner">
+    <div class="flow-header reveal">
+      <span class="section-tag">// How It Works</span>
+      <h2 class="section-title">Six Steps to<br>Immutable Truth</h2>
+      <p class="section-sub">From a student tap to a permanent blockchain record — here's the full journey of a single attendance mark.</p>
+    </div>
+    <div class="flow-timeline">
+
+      <div class="flow-step reveal">
+        <div class="step-content">
+          <span class="step-tag">Step 01</span>
+          <h3>Student Opens App</h3>
+          <p>The student opens the ChainAttend mobile app at class time. Device ID, session token, and student identity are loaded automatically.</p>
+        </div>
+        <div class="step-node">01</div>
+        <div class="step-empty"></div>
+      </div>
+
+      <div class="flow-step reveal" style="transition-delay:0.1s">
+        <div class="step-empty"></div>
+        <div class="step-node">02</div>
+        <div class="step-content">
+          <span class="step-tag">Step 02</span>
+          <h3>Data Capture</h3>
+          <p>System captures three data points simultaneously: precise GPS geolocation, device fingerprint/ID, and cryptographic timestamp.</p>
+        </div>
+      </div>
+
+      <div class="flow-step reveal" style="transition-delay:0.2s">
+        <div class="step-content">
+          <span class="step-tag">Step 03</span>
+          <h3>Smart Contract Validation</h3>
+          <p>The on-chain smart contract automatically validates: Is the student within campus bounds? Is this within the class time window? Is the device registered?</p>
+        </div>
+        <div class="step-node">03</div>
+        <div class="step-empty"></div>
+      </div>
+
+      <div class="flow-step reveal" style="transition-delay:0.3s">
+        <div class="step-empty"></div>
+        <div class="step-node">04</div>
+        <div class="step-content">
+          <span class="step-tag">Step 04</span>
+          <h3>Hash Generation</h3>
+          <p>All attendance data is combined and passed through SHA-256 hashing. The resulting 256-bit hash uniquely identifies this attendance event.</p>
+        </div>
+      </div>
+
+      <div class="flow-step reveal" style="transition-delay:0.4s">
+        <div class="step-content">
+          <span class="step-tag">Step 05</span>
+          <h3>Block Written to Chain</h3>
+          <p>The hash is embedded in a new block, linked to the previous block via its hash, and broadcast to all nodes in the network for consensus.</p>
+        </div>
+        <div class="step-node">05</div>
+        <div class="step-empty"></div>
+      </div>
+
+      <div class="flow-step reveal" style="transition-delay:0.5s">
+        <div class="step-empty"></div>
+        <div class="step-node">06</div>
+        <div class="step-content">
+          <span class="step-tag">Step 06</span>
+          <h3>Immutable Record</h3>
+          <p>The attendance record is now permanent. Any party — student, faculty, or institution — can independently verify it at any time using the block hash.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES / DASHBOARD -->
+<section class="features-section" id="features">
+  <div class="features-inner">
+    <div class="features-layout">
+      <div>
+        <span class="section-tag reveal">// Features</span>
+        <h2 class="section-title reveal">Built for<br>Institutions</h2>
+        <p class="section-sub reveal">A complete platform covering every stakeholder — students, faculty, and administration.</p>
+        <div class="features-list">
+          <div class="feat-item active reveal">
+            <h4>Geofenced Check-in</h4>
+            <p>Attendance only accepted within a configurable GPS radius around the institution. No remote marking possible.</p>
+          </div>
+          <div class="feat-item reveal" style="transition-delay:0.05s">
+            <h4>Real-Time Ledger</h4>
+            <p>Every mark is confirmed on-chain within seconds. Live dashboard updates across all admin interfaces instantly.</p>
+          </div>
+          <div class="feat-item reveal" style="transition-delay:0.1s">
+            <h4>Cryptographic Audit Trail</h4>
+            <p>Full history of every record, immutable and publicly verifiable. Disputes resolved with mathematical certainty.</p>
+          </div>
+          <div class="feat-item reveal" style="transition-delay:0.15s">
+            <h4>Smart Contract Rules</h4>
+            <p>Time windows, location bounds, and session rules encoded in Solidity. Auto-enforced with zero human intervention.</p>
+          </div>
+          <div class="feat-item reveal" style="transition-delay:0.2s">
+            <h4>Student Self-Verification</h4>
+            <p>Students can independently verify their own records on-chain anytime, without depending on any authority.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard -->
+      <div class="dashboard-mockup reveal" style="transition-delay:0.1s">
+        <div class="mock-header">
+          <div class="mock-dot" style="background:#ff453a"></div>
+          <div class="mock-dot" style="background:#ffd60a"></div>
+          <div class="mock-dot" style="background:#30d158"></div>
+          <span class="mock-title">chainattend://admin/dashboard</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-stat-row">
+            <div class="mock-stat">
+              <div class="mock-stat-val">247</div>
+              <div class="mock-stat-lbl">Present</div>
+            </div>
+            <div class="mock-stat">
+              <div class="mock-stat-val">18</div>
+              <div class="mock-stat-lbl">Absent</div>
+            </div>
+            <div class="mock-stat">
+              <div class="mock-stat-val">98.2%</div>
+              <div class="mock-stat-lbl">Verified</div>
+            </div>
+          </div>
+          <div class="mock-table-head">
+            <span>Student ID</span>
+            <span>Time</span>
+            <span>Hash</span>
+            <span>Status</span>
+          </div>
+          <div class="mock-row" style="animation-delay:0.1s">
+            <span>STU_0x4F2A</span>
+            <span style="font-size:0.75rem;color:var(--muted)">09:03 AM</span>
+            <span class="hash-text">0x3fa2…c4b1</span>
+            <span class="status-badge status-verified">Verified</span>
+          </div>
+          <div class="mock-row" style="animation-delay:0.2s">
+            <span>STU_0x8C91</span>
+            <span style="font-size:0.75rem;color:var(--muted)">09:04 AM</span>
+            <span class="hash-text">0xa71d…08e2</span>
+            <span class="status-badge status-verified">Verified</span>
+          </div>
+          <div class="mock-row" style="animation-delay:0.3s">
+            <span>STU_0x2E7B</span>
+            <span style="font-size:0.75rem;color:var(--muted)">09:05 AM</span>
+            <span class="hash-text">0xf09c…3d77</span>
+            <span class="status-badge status-pending">Pending</span>
+          </div>
+          <div class="mock-row" style="animation-delay:0.4s">
+            <span>STU_0xD3C0</span>
+            <span style="font-size:0.75rem;color:var(--muted)">09:07 AM</span>
+            <span class="hash-text">0x5e2a…b9f3</span>
+            <span class="status-badge status-flagged">Flagged</span>
+          </div>
+          <div class="mock-row" style="animation-delay:0.5s">
+            <span>STU_0x9A44</span>
+            <span style="font-size:0.75rem;color:var(--muted)">09:08 AM</span>
+            <span class="hash-text">0xc83b…0142</span>
+            <span class="status-badge status-verified">Verified</span>
+          </div>
+          <div class="live-bar">
+            <span class="live-pulse"></span>
+            LIVE — Block #48291 · 3 new transactions · Network healthy
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SMART CONTRACT -->
+<section class="contract-section" id="contract">
+  <div class="contract-inner">
+    <div class="reveal">
+      <span class="section-tag">// Smart Contract</span>
+      <h2 class="section-title">Logic Encoded<br>On-Chain</h2>
+      <p class="section-sub">The core validation runs entirely in an Ethereum smart contract — no central server, no single point of failure, no trust required.</p>
+    </div>
+    <div class="contract-grid">
+      <div class="code-block reveal" style="transition-delay:0.1s">
+        <div class="code-header">
+          <span class="code-title">AttendanceContract.sol</span>
+          <span class="code-lang">Solidity 0.8.x</span>
+        </div>
+        <pre><span class="cm">// SPDX-License-Identifier: MIT</span>
+<span class="kw">pragma</span> solidity ^0.8.0;
+
+<span class="kw">contract</span> <span class="type">AttendanceTracker</span> {
+
+  <span class="kw">struct</span> <span class="type">Record</span> {
+    <span class="type">bytes32</span> dataHash;
+    <span class="type">uint256</span> timestamp;
+    <span class="type">string</span>  location;
+    <span class="type">bool</span>    verified;
+  }
+
+  <span class="kw">mapping</span>(<span class="type">address</span> => <span class="type">Record</span>[]) <span class="kw">public</span> records;
+
+  <span class="kw">event</span> <span class="fn">AttendanceMarked</span>(
+    <span class="type">address</span> <span class="kw">indexed</span> student,
+    <span class="type">bytes32</span> hash,
+    <span class="type">uint256</span> time
+  );
+
+  <span class="kw">function</span> <span class="fn">markAttendance</span>(
+    <span class="type">string</span> <span class="kw">memory</span> _loc,
+    <span class="type">bytes32</span> _hash
+  ) <span class="kw">external</span> {
+    <span class="kw">require</span>(<span class="fn">isValidLocation</span>(_loc),
+      <span class="str">"Outside campus bounds"</span>);
+    <span class="kw">require</span>(<span class="fn">isValidTime</span>(),
+      <span class="str">"Outside class window"</span>);
+
+    records[msg.sender].push(<span class="type">Record</span>({
+      dataHash:  _hash,
+      timestamp: block.timestamp,
+      location:  _loc,
+      verified:  <span class="kw">true</span>
+    }));
+
+    <span class="kw">emit</span> <span class="fn">AttendanceMarked</span>(
+      msg.sender, _hash, block.timestamp
+    );
+  }
+}</pre>
+      </div>
+      <div class="validation-cards">
+        <div class="val-card reveal" style="transition-delay:0.15s">
+          <div class="val-icon">📍</div>
+          <h3>Geolocation Validation</h3>
+          <p>Smart contract receives GPS coordinates and compares against the registered campus geofence. Transactions outside bounds are automatically rejected.</p>
+        </div>
+        <div class="val-card gold reveal" style="transition-delay:0.25s">
+          <div class="val-icon">⏱</div>
+          <h3>Time Window Enforcement</h3>
+          <p>Each class session has a defined start and end time stored on-chain. Marks submitted outside this window are invalid and never written to the ledger.</p>
+        </div>
+        <div class="val-card green reveal" style="transition-delay:0.35s">
+          <div class="val-icon">🔐</div>
+          <h3>Immutable Once Written</h3>
+          <p>Once a block is confirmed and added to the chain, it is cryptographically linked to all subsequent blocks. No admin or authority can alter it without invalidating the entire chain.</p>
+        </div>
+        <div class="val-card reveal" style="transition-delay:0.45s">
+          <div class="val-icon">🧾</div>
+          <h3>Full Audit Trail</h3>
+          <p>Every transaction emits an on-chain event with student address, data hash, and timestamp. Any third party can independently query and verify the full history.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECH STACK -->
+<section class="tech-section" id="tech">
+  <div class="tech-inner">
+    <span class="section-tag reveal">// Technology Stack</span>
+    <h2 class="section-title reveal">Built on Proven<br>Infrastructure</h2>
+    <div class="tech-grid">
+      <div class="tech-pill reveal"><span class="tech-dot" style="background:#627eea"></span>Ethereum / Solidity</div>
+      <div class="tech-pill reveal" style="transition-delay:0.05s"><span class="tech-dot" style="background:#f7931a"></span>Web3.js / Ethers.js</div>
+      <div class="tech-pill reveal" style="transition-delay:0.1s"><span class="tech-dot" style="background:#00e5ff"></span>IPFS Storage</div>
+      <div class="tech-pill reveal" style="transition-delay:0.15s"><span class="tech-dot" style="background:#61dafb"></span>React Native App</div>
+      <div class="tech-pill reveal" style="transition-delay:0.2s"><span class="tech-dot" style="background:#f0b429"></span>SHA-256 Hashing</div>
+      <div class="tech-pill reveal" style="transition-delay:0.25s"><span class="tech-dot" style="background:#00e676"></span>MetaMask Auth</div>
+      <div class="tech-pill reveal" style="transition-delay:0.3s"><span class="tech-dot" style="background:#f38020"></span>Node.js Backend</div>
+      <div class="tech-pill reveal" style="transition-delay:0.35s"><span class="tech-dot" style="background:#336791"></span>PostgreSQL Cache</div>
+      <div class="tech-pill reveal" style="transition-delay:0.4s"><span class="tech-dot" style="background:#e34c26"></span>Hardhat / Truffle</div>
+      <div class="tech-pill reveal" style="transition-delay:0.45s"><span class="tech-dot" style="background:#ff6c37"></span>GPS / Geolocation API</div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="cta">
+  <div class="cta-glow"></div>
+  <div class="cta-inner">
+    <span class="section-tag reveal">// Get Started</span>
+    <h2 class="cta-title reveal">Deploy ChainAttend<br>at Your Institution</h2>
+    <p class="cta-sub reveal">Join forward-thinking institutions eliminating fraud and restoring trust in academic records. Tamper-proof attendance starts today.</p>
+    <div class="cta-actions reveal">
+      <a href="#" class="btn-primary">Request a Demo</a>
+      <a href="#" class="btn-secondary">Read Documentation <span class="btn-arrow">→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span class="footer-copy">© 2024 ChainAttend · Tamper-Proof Attendance on the Blockchain</span>
+  <div class="footer-links">
+    <a href="#">GitHub</a>
+    <a href="#">Whitepaper</a>
+    <a href="#">Smart Contract</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+<script>
+// ===== CURSOR =====
+const cursor = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx = 0, my = 0, rx = 0, ry = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+
+(function animRing() {
+  rx += (mx - rx) * 0.12;
+  ry += (my - ry) *.12;
+  ring.style.left = rx + 'px';
+  ring.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+})();
+
+// ===== BG CANVAS: Network nodes =====
+const bgC = document.getElementById('bg-canvas');
+const bgCtx = bgC.getContext('2d');
+let W, H, nodes = [];
+
+function resize() {
+  W = bgC.width = window.innerWidth;
+  H = bgC.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+for (let i = 0; i < 60; i++) {
+  nodes.push({
+    x: Math.random() * 1920, y: Math.random() * 1080,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: (Math.random() - 0.5) * 0.3,
+    r: Math.random() * 2 + 1
+  });
+}
+
+function drawBg() {
+  bgCtx.clearRect(0, 0, W, H);
+  nodes.forEach(n => {
+    n.x += n.vx; n.y += n.vy;
+    if (n.x < 0 || n.x > W) n.vx *= -1;
+    if (n.y < 0 || n.y > H) n.vy *= -1;
+  });
+  nodes.forEach((a, i) => {
+    nodes.slice(i+1).forEach(b => {
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (d < 150) {
+        bgCtx.beginPath();
+        bgCtx.moveTo(a.x, a.y);
+        bgCtx.lineTo(b.x, b.y);
+        bgCtx.strokeStyle = `rgba(0,229,255,${0.15 * (1 - d/150)})`;
+        bgCtx.lineWidth = 0.5;
+        bgCtx.stroke();
+      }
+    });
+    bgCtx.beginPath();
+    bgCtx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
+    bgCtx.fillStyle = 'rgba(0,229,255,0.5)';
+    bgCtx.fill();
+  });
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+// ===== CHAIN CANVAS: Animated blockchain =====
+const cc = document.getElementById('chain-canvas');
+const ctx = cc.getContext('2d');
+let CW, CH;
+function resizeChain() {
+  const parent = cc.parentElement;
+  CW = cc.width = parent.offsetWidth;
+  CH = cc.height = parent.offsetHeight;
+}
+resizeChain();
+window.addEventListener('resize', resizeChain);
+
+let chainOffset = 0;
+const BLOCKS = 6;
+const BW = 100, BH = 60, GAP = 30;
+
+function drawChain() {
+  ctx.clearRect(0, 0, CW, CH);
+  chainOffset = (chainOffset + 0.3) % (BW + GAP);
+  const total = BW * BLOCKS + GAP * (BLOCKS - 1);
+  const startX = (CW - total) / 2 - chainOffset;
+  const y = CH / 2;
+
+  for (let i = -1; i <= BLOCKS; i++) {
+    const x = startX + i * (BW + GAP);
+    const alpha = Math.max(0, 1 - Math.abs(x + BW/2 - CW/2) / (CW * 0.55));
+    if (alpha <= 0) continue;
+
+    // Connector
+    if (i < BLOCKS) {
+      ctx.beginPath();
+      ctx.moveTo(x + BW, y);
+      ctx.lineTo(x + BW + GAP, y);
+      ctx.strokeStyle = `rgba(0,229,255,${alpha * 0.5})`;
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Arrow
+      ctx.beginPath();
+      ctx.moveTo(x + BW + GAP - 8, y - 4);
+      ctx.lineTo(x + BW + GAP, y);
+      ctx.lineTo(x + BW + GAP - 8, y + 4);
+      ctx.strokeStyle = `rgba(0,229,255,${alpha})`;
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // Block glow
+    ctx.shadowColor = `rgba(0,229,255,${alpha * 0.4})`;
+    ctx.shadowBlur = 15;
+
+    // Block rect
+    ctx.strokeStyle = `rgba(0,229,255,${alpha})`;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y - BH/2, BW, BH);
+    ctx.fillStyle = `rgba(8,13,26,${alpha * 0.9})`;
+    ctx.fillRect(x, y - BH/2, BW, BH);
+
+    // Top accent line
+    ctx.fillStyle = `rgba(0,229,255,${alpha})`;
+    ctx.fillRect(x, y - BH/2, BW, 2);
+
+    ctx.shadowBlur = 0;
+
+    // Block content
+    ctx.fillStyle = `rgba(0,229,255,${alpha})`;
+    ctx.font = '600 9px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`BLOCK #${42280 + i}`, x + BW/2, y - BH/2 + 16);
+
+    ctx.fillStyle = `rgba(107,122,153,${alpha})`;
+    ctx.font = '8px JetBrains Mono, monospace';
+    const hashes = ['0x3fa2','0xa71d','0xf09c','0x5e2a','0xc83b','0xb140','0x29de'];
+    ctx.fillText(hashes[((i % hashes.length) + hashes.length) % hashes.length] + '…', x + BW/2, y);
+
+    ctx.fillStyle = `rgba(0,230,118,${alpha * 0.8})`;
+    ctx.font = '7px JetBrains Mono, monospace';
+    ctx.fillText('✓ VERIFIED', x + BW/2, y + 14);
+  }
+  requestAnimationFrame(drawChain);
+}
+drawChain();
+
+// ===== SCROLL REVEAL =====
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+reveals.forEach(r => obs.observe(r));
+
+// ===== COUNT UP =====
+function countUp(el, target, duration = 1200) {
+  const start = performance.now();
+  function step(t) {
+    const progress = Math.min((t - start) / duration, 1);
+    el.textContent = Math.round(progress * target);
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+const statNums = document.querySelectorAll('.stat-num');
+const statsObs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      const target = parseInt(e.target.dataset.count);
+      countUp(e.target, target);
+      statsObs.unobserve(e.target);
+    }
+  });
+}, { threshold: 0.5 });
+statNums.forEach(n => statsObs.observe(n));
+
+// ===== FEAT ITEM HOVER =====
+document.querySelectorAll('.feat-item').forEach(item => {
+  item.addEventListener('mouseenter', () => {
+    document.querySelectorAll('.feat-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
